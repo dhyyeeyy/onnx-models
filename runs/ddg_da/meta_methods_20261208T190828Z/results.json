@@ -1,0 +1,465 @@
+{
+  "method": "side-by-side proxy comparison: uniform ridge, causal DDG-DA weighted ridge, Reptile linear proxy",
+  "dataset": "runs\\dataset_train\\dataset.parquet",
+  "epochs": 20,
+  "targets": {
+    "buy_target_label": {
+      "target": "buy_target_label",
+      "proxy_features": [
+        "stoch_d_3",
+        "ret_5",
+        "rsi_14",
+        "ema_50_slope",
+        "ema_20_slope",
+        "M5_ret_1",
+        "plus_di_14",
+        "bb_percent_b_20",
+        "stoch_k_14",
+        "mtf_swing_low_confluence_count",
+        "mtf_near_higher_tf_support",
+        "close_to_vwap20_pct",
+        "ret_10",
+        "macd_line",
+        "minus_di_14",
+        "close_to_ema20_pct",
+        "M15_confirmed_near_last_swing_low",
+        "momentum_10",
+        "M5_close_position_in_range",
+        "confirmed_distance_to_last_swing_high",
+        "trend_regime_bull",
+        "M5_stoch_overbought",
+        "close_above_ema_20",
+        "close_to_ema50_pct",
+        "confirmed_structure_momentum_10",
+        "M15_macd_hist_slope",
+        "confirmed_distance_to_last_swing_low_pct",
+        "confirmed_distance_to_last_swing_high_pct",
+        "close_to_vwap50_pct",
+        "M5_stoch_k_14"
+      ],
+      "proxy_feature_count": 30,
+      "task_counts": {
+        "meta_train": 21,
+        "tune": 3,
+        "holdout": 7
+      },
+      "holdout_task_ids": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "methods": {
+        "uniform_ridge": {
+          "mean_mse": 0.9077112589563642,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8934683799743652
+            },
+            {
+              "task_id": 25,
+              "mse": 0.8994579911231995
+            },
+            {
+              "task_id": 26,
+              "mse": 0.9302775859832764
+            },
+            {
+              "task_id": 27,
+              "mse": 0.9003012180328369
+            },
+            {
+              "task_id": 28,
+              "mse": 0.9142189621925354
+            },
+            {
+              "task_id": 29,
+              "mse": 0.895104169845581
+            },
+            {
+              "task_id": 30,
+              "mse": 0.9211505055427551
+            }
+          ]
+        },
+        "ddgda_weighted_ridge": {
+          "mean_mse": 0.9076795152255467,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8934745788574219
+            },
+            {
+              "task_id": 25,
+              "mse": 0.8993438482284546
+            },
+            {
+              "task_id": 26,
+              "mse": 0.9301397800445557
+            },
+            {
+              "task_id": 27,
+              "mse": 0.9002177715301514
+            },
+            {
+              "task_id": 28,
+              "mse": 0.9143013954162598
+            },
+            {
+              "task_id": 29,
+              "mse": 0.8951699733734131
+            },
+            {
+              "task_id": 30,
+              "mse": 0.9211092591285706
+            }
+          ],
+          "selected_epoch": 1
+        },
+        "reptile_linear_proxy": {
+          "mean_mse": 0.8983240638460431,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8834692239761353
+            },
+            {
+              "task_id": 25,
+              "mse": 0.8911562561988831
+            },
+            {
+              "task_id": 26,
+              "mse": 0.9197772145271301
+            },
+            {
+              "task_id": 27,
+              "mse": 0.8924943804740906
+            },
+            {
+              "task_id": 28,
+              "mse": 0.894777238368988
+            },
+            {
+              "task_id": 29,
+              "mse": 0.8895546197891235
+            },
+            {
+              "task_id": 30,
+              "mse": 0.9170395135879517
+            }
+          ],
+          "meta_iterations": 200,
+          "meta_inner_steps": 5,
+          "meta_learning_rate": 0.01,
+          "meta_step_size": 0.1,
+          "tuned_adaptation_steps": 20,
+          "tuned_adaptation_learning_rate": 0.01,
+          "tune_mean_mse": 0.8979226152102152
+        },
+        "zero_init_linear_adaptation": {
+          "mean_mse": 0.9143879583903721,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8953611254692078
+            },
+            {
+              "task_id": 25,
+              "mse": 0.9118458032608032
+            },
+            {
+              "task_id": 26,
+              "mse": 0.9323952794075012
+            },
+            {
+              "task_id": 27,
+              "mse": 0.9085059762001038
+            },
+            {
+              "task_id": 28,
+              "mse": 0.9116676449775696
+            },
+            {
+              "task_id": 29,
+              "mse": 0.9074551463127136
+            },
+            {
+              "task_id": 30,
+              "mse": 0.9334847331047058
+            }
+          ],
+          "adaptation_steps": 20,
+          "adaptation_learning_rate": 0.01,
+          "control": "same linear model and adaptation settings as Reptile, but no meta-trained initialization"
+        },
+        "constant_train_mean": {
+          "mean_mse": 0.8953532065664019,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8842067718505859
+            },
+            {
+              "task_id": 25,
+              "mse": 0.8870716691017151
+            },
+            {
+              "task_id": 26,
+              "mse": 0.9122830033302307
+            },
+            {
+              "task_id": 27,
+              "mse": 0.8892440795898438
+            },
+            {
+              "task_id": 28,
+              "mse": 0.8979701995849609
+            },
+            {
+              "task_id": 29,
+              "mse": 0.8821802735328674
+            },
+            {
+              "task_id": 30,
+              "mse": 0.9145164489746094
+            }
+          ]
+        }
+      },
+      "warning": "Holdout tasks 24-30 were used in earlier reported evaluations. This is a side-by-side exploratory comparison, not a fresh untouched test."
+    },
+    "sell_target_label": {
+      "target": "sell_target_label",
+      "proxy_features": [
+        "plus_di_14",
+        "ret_5",
+        "rsi_14",
+        "stoch_k_14",
+        "bb_percent_b_20",
+        "stoch_d_3",
+        "ema_50_slope",
+        "ema_20_slope",
+        "close_to_ema20_pct",
+        "momentum_10",
+        "close_to_vwap20_pct",
+        "mtf_swing_low_confluence_count",
+        "M5_close_position_in_range",
+        "M15_confirmed_bars_since_any_choch",
+        "mtf_support_cluster_score",
+        "cci_20",
+        "stoch_overbought",
+        "macd_line",
+        "mtf_near_higher_tf_support",
+        "M5_confirmed_distance_to_last_swing_low",
+        "macd_hist_slope",
+        "ret_10",
+        "M5_volatility_regime_low",
+        "M5_ret_1",
+        "H1_confirmed_swing_high",
+        "H1_confirmed_lower_high",
+        "M15_volume_ratio_20",
+        "ret_3",
+        "di_bullish",
+        "close_to_ema50_pct"
+      ],
+      "proxy_feature_count": 30,
+      "task_counts": {
+        "meta_train": 21,
+        "tune": 3,
+        "holdout": 7
+      },
+      "holdout_task_ids": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "methods": {
+        "uniform_ridge": {
+          "mean_mse": 0.8950455699648175,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8755383491516113
+            },
+            {
+              "task_id": 25,
+              "mse": 0.9027421474456787
+            },
+            {
+              "task_id": 26,
+              "mse": 0.911462664604187
+            },
+            {
+              "task_id": 27,
+              "mse": 0.9114030599594116
+            },
+            {
+              "task_id": 28,
+              "mse": 0.8764147162437439
+            },
+            {
+              "task_id": 29,
+              "mse": 0.9083782434463501
+            },
+            {
+              "task_id": 30,
+              "mse": 0.8793798089027405
+            }
+          ]
+        },
+        "ddgda_weighted_ridge": {
+          "mean_mse": 0.8957336970738002,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8775105476379395
+            },
+            {
+              "task_id": 25,
+              "mse": 0.903153657913208
+            },
+            {
+              "task_id": 26,
+              "mse": 0.9127587080001831
+            },
+            {
+              "task_id": 27,
+              "mse": 0.9113365411758423
+            },
+            {
+              "task_id": 28,
+              "mse": 0.8767651319503784
+            },
+            {
+              "task_id": 29,
+              "mse": 0.9088870286941528
+            },
+            {
+              "task_id": 30,
+              "mse": 0.8797242641448975
+            }
+          ],
+          "selected_epoch": 1
+        },
+        "reptile_linear_proxy": {
+          "mean_mse": 0.884821491582053,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8768612146377563
+            },
+            {
+              "task_id": 25,
+              "mse": 0.880859911441803
+            },
+            {
+              "task_id": 26,
+              "mse": 0.8959827423095703
+            },
+            {
+              "task_id": 27,
+              "mse": 0.8944061994552612
+            },
+            {
+              "task_id": 28,
+              "mse": 0.8768754005432129
+            },
+            {
+              "task_id": 29,
+              "mse": 0.9044827818870544
+            },
+            {
+              "task_id": 30,
+              "mse": 0.8642821907997131
+            }
+          ],
+          "meta_iterations": 200,
+          "meta_inner_steps": 5,
+          "meta_learning_rate": 0.01,
+          "meta_step_size": 0.1,
+          "tuned_adaptation_steps": 1,
+          "tuned_adaptation_learning_rate": 0.001,
+          "tune_mean_mse": 0.9104803601900736
+        },
+        "zero_init_linear_adaptation": {
+          "mean_mse": 0.9919356448309762,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.9916874170303345
+            },
+            {
+              "task_id": 25,
+              "mse": 0.9931835532188416
+            },
+            {
+              "task_id": 26,
+              "mse": 0.9933068752288818
+            },
+            {
+              "task_id": 27,
+              "mse": 0.9931424856185913
+            },
+            {
+              "task_id": 28,
+              "mse": 0.9910123348236084
+            },
+            {
+              "task_id": 29,
+              "mse": 0.9921449422836304
+            },
+            {
+              "task_id": 30,
+              "mse": 0.9890719056129456
+            }
+          ],
+          "adaptation_steps": 1,
+          "adaptation_learning_rate": 0.001,
+          "control": "same linear model and adaptation settings as Reptile, but no meta-trained initialization"
+        },
+        "constant_train_mean": {
+          "mean_mse": 0.8774981158120292,
+          "tasks": [
+            {
+              "task_id": 24,
+              "mse": 0.8669967651367188
+            },
+            {
+              "task_id": 25,
+              "mse": 0.8780336976051331
+            },
+            {
+              "task_id": 26,
+              "mse": 0.8924570679664612
+            },
+            {
+              "task_id": 27,
+              "mse": 0.8852291703224182
+            },
+            {
+              "task_id": 28,
+              "mse": 0.8689537644386292
+            },
+            {
+              "task_id": 29,
+              "mse": 0.8955116271972656
+            },
+            {
+              "task_id": 30,
+              "mse": 0.8553047180175781
+            }
+          ]
+        }
+      },
+      "warning": "Holdout tasks 24-30 were used in earlier reported evaluations. This is a side-by-side exploratory comparison, not a fresh untouched test."
+    }
+  }
+}

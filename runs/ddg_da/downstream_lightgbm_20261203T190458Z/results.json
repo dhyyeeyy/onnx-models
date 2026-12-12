@@ -1,0 +1,150 @@
+{
+  "method": "LightGBM downstream multiclass comparison; same split, rows, features and hyperparameters; only train weights differ",
+  "dataset_rows": 2067916,
+  "feature_count": 425,
+  "feature_source": "all manifest feature_names",
+  "train_stop_idx_exclusive": 1699968,
+  "first_test_start_idx": 1700000,
+  "train_rows_sampled": 100000,
+  "test_rows_sampled": 28672,
+  "test_rows_per_task": {
+    "24": 4096,
+    "25": 4096,
+    "26": 4096,
+    "27": 4096,
+    "28": 4096,
+    "29": 4096,
+    "30": 4096
+  },
+  "heldout_task_ids": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "weights_normalization": "DDG-DA weights divided by mean over the sampled training rows only; no test weights used",
+  "parameters": {
+    "objective": "multiclass",
+    "num_class": 3,
+    "n_estimators": 100,
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 100,
+    "reg_lambda": 2.0,
+    "colsample_bytree": 0.8,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "max_bin": 63,
+    "random_state": 2026,
+    "n_jobs": 4,
+    "verbosity": -1,
+    "deterministic": true,
+    "force_col_wise": true
+  },
+  "targets": {
+    "buy_target_label": {
+      "train_class_share_minus1_zero_plus1": [
+        0.64968,
+        0.00532,
+        0.345
+      ],
+      "test_class_share_minus1_zero_plus1": [
+        0.6505650111607143,
+        0.007777622767857143,
+        0.34165736607142855
+      ],
+      "models": {
+        "uniform": {
+          "log_loss": 0.6831094435751651,
+          "accuracy": 0.6505650111607143,
+          "balanced_accuracy": 0.3333333333333333,
+          "macro_f1": 0.26276457122732877,
+          "per_task_log_loss": {
+            "24": 0.6686745089929264,
+            "25": 0.6905217335027665,
+            "26": 0.6939674003443125,
+            "27": 0.6903061856587789,
+            "28": 0.6850757200911902,
+            "29": 0.6644131784015846,
+            "30": 0.688807378034597
+          }
+        },
+        "ddgda": {
+          "log_loss": 0.6833994944503361,
+          "accuracy": 0.6505650111607143,
+          "balanced_accuracy": 0.3333333333333333,
+          "macro_f1": 0.26276457122732877,
+          "per_task_log_loss": {
+            "24": 0.6689560088080255,
+            "25": 0.6909653971863183,
+            "26": 0.6937738806224196,
+            "27": 0.6909563291745425,
+            "28": 0.6846173247254994,
+            "29": 0.6648138993187698,
+            "30": 0.6897136213167766
+          }
+        }
+      },
+      "ddgda_minus_uniform": {
+        "log_loss": 0.0002900508751709774,
+        "accuracy": 0.0,
+        "balanced_accuracy": 0.0,
+        "macro_f1": 0.0
+      }
+    },
+    "sell_target_label": {
+      "train_class_share_minus1_zero_plus1": [
+        0.65024,
+        0.00502,
+        0.34474
+      ],
+      "test_class_share_minus1_zero_plus1": [
+        0.6648646763392857,
+        0.006556919642857143,
+        0.32857840401785715
+      ],
+      "models": {
+        "uniform": {
+          "log_loss": 0.6688539881149447,
+          "accuracy": 0.6648646763392857,
+          "balanced_accuracy": 0.3333333333333333,
+          "macro_f1": 0.26623372088963376,
+          "per_task_log_loss": {
+            "24": 0.6831444176616648,
+            "25": 0.656785475564012,
+            "26": 0.6577769197852248,
+            "27": 0.6727083754474361,
+            "28": 0.6684227300333553,
+            "29": 0.6829215831848907,
+            "30": 0.6602184151280288
+          }
+        },
+        "ddgda": {
+          "log_loss": 0.6686967744226285,
+          "accuracy": 0.6648646763392857,
+          "balanced_accuracy": 0.3333333333333333,
+          "macro_f1": 0.26623372088963376,
+          "per_task_log_loss": {
+            "24": 0.6828751097635599,
+            "25": 0.6573756343285616,
+            "26": 0.6568521460121696,
+            "27": 0.6721055646831819,
+            "28": 0.6678854835997722,
+            "29": 0.6825854799943178,
+            "30": 0.6611980025768363
+          }
+        }
+      },
+      "ddgda_minus_uniform": {
+        "log_loss": -0.00015721369231613824,
+        "accuracy": 0.0,
+        "balanced_accuracy": 0.0,
+        "macro_f1": 0.0
+      }
+    }
+  },
+  "elapsed_seconds": 41.45
+}

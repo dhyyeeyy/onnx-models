@@ -21,6 +21,7 @@ import onnxruntime as ort
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
 DEFAULT_CONFIG = (
     ROOT / "config" / "multi_strategy_portfolio.json"
 )
@@ -50,48 +51,9 @@ def resolve(value: str | Path) -> Path:
 
 
 def discover_mt5_common() -> Path:
-    override = os.environ.get("XAU_MT5_COMMON_FILES")
+    from scripts.runtime_paths import discover_mt5_common as discover
 
-    if override:
-        p = Path(override)
-        if p.exists():
-            return p
-
-    users = Path("/mnt/c/Users")
-
-    if users.exists():
-        candidates = []
-
-        for user in users.iterdir():
-            p = (
-                user
-                / "AppData"
-                / "Roaming"
-                / "MetaQuotes"
-                / "Terminal"
-                / "Common"
-                / "Files"
-            )
-
-            if p.exists():
-                candidates.append(p)
-
-        # Prefer whichever installation already contains our exporter.
-        for p in candidates:
-            if (
-                p
-                / "xau_signals"
-                / "xauusd_bar_export_heartbeat.txt"
-            ).exists():
-                return p
-
-        if candidates:
-            return candidates[0]
-
-    raise RuntimeError(
-        "Could not discover MT5 Common Files. "
-        "Set XAU_MT5_COMMON_FILES."
-    )
+    return discover()
 
 
 def run_command(command: list[str]) -> None:

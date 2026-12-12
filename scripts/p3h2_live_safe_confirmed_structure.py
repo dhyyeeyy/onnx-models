@@ -160,6 +160,7 @@ def add_confirmed_structure(df: pd.DataFrame, tf: str) -> tuple[pd.DataFrame, di
         raise ValueError(f"{tf}: missing required P3H columns: {missing}")
 
     before_cols = set(df.columns)
+    confirmed = pd.DataFrame(index=df.index)
 
     binary_sources = {
         "swing_high",
@@ -183,67 +184,71 @@ def add_confirmed_structure(df: pd.DataFrame, tf: str) -> tuple[pd.DataFrame, di
         shifted = df[src].shift(delay)
 
         if src in binary_sources:
-            df[dst] = shifted.fillna(0).astype("int8")
+            confirmed[dst] = shifted.fillna(0).astype("int8")
         else:
-            df[dst] = pd.to_numeric(shifted, errors="coerce").astype("float32")
+            confirmed[dst] = pd.to_numeric(shifted, errors="coerce").astype("float32")
 
-    df["confirmed_structure_trend_code"] = np.select(
+    confirmed["confirmed_structure_trend_code"] = np.select(
         [
-            df["confirmed_structure_trend_bull"].astype(bool),
-            df["confirmed_structure_trend_bear"].astype(bool),
-            df["confirmed_structure_trend_range"].astype(bool),
+            confirmed["confirmed_structure_trend_bull"].astype(bool),
+            confirmed["confirmed_structure_trend_bear"].astype(bool),
+            confirmed["confirmed_structure_trend_range"].astype(bool),
         ],
         [1, -1, 0],
         default=0,
     ).astype("int8")
 
-    df["confirmed_bars_since_bos_bull"] = bars_since_event(df["confirmed_bos_bull"])
-    df["confirmed_bars_since_bos_bear"] = bars_since_event(df["confirmed_bos_bear"])
-    df["confirmed_bars_since_choch_bull"] = bars_since_event(df["confirmed_choch_bull"])
-    df["confirmed_bars_since_choch_bear"] = bars_since_event(df["confirmed_choch_bear"])
+    confirmed["confirmed_bars_since_bos_bull"] = bars_since_event(confirmed["confirmed_bos_bull"])
+    confirmed["confirmed_bars_since_bos_bear"] = bars_since_event(confirmed["confirmed_bos_bear"])
+    confirmed["confirmed_bars_since_choch_bull"] = bars_since_event(confirmed["confirmed_choch_bull"])
+    confirmed["confirmed_bars_since_choch_bear"] = bars_since_event(confirmed["confirmed_choch_bear"])
 
-    any_bos = (df["confirmed_bos_bull"].astype(bool) | df["confirmed_bos_bear"].astype(bool)).astype("int8")
-    any_choch = (df["confirmed_choch_bull"].astype(bool) | df["confirmed_choch_bear"].astype(bool)).astype("int8")
+    any_bos = (confirmed["confirmed_bos_bull"].astype(bool) | confirmed["confirmed_bos_bear"].astype(bool)).astype("int8")
+    any_choch = (confirmed["confirmed_choch_bull"].astype(bool) | confirmed["confirmed_choch_bear"].astype(bool)).astype("int8")
     any_break = (any_bos.astype(bool) | any_choch.astype(bool)).astype("int8")
 
-    df["confirmed_bars_since_any_bos"] = bars_since_event(any_bos)
-    df["confirmed_bars_since_any_choch"] = bars_since_event(any_choch)
-    df["confirmed_bars_since_any_structure_break"] = bars_since_event(any_break)
-    df["confirmed_structure_age_bars"] = df["confirmed_bars_since_any_structure_break"].astype("float32")
+    confirmed["confirmed_bars_since_any_bos"] = bars_since_event(any_bos)
+    confirmed["confirmed_bars_since_any_choch"] = bars_since_event(any_choch)
+    confirmed["confirmed_bars_since_any_structure_break"] = bars_since_event(any_break)
+    confirmed["confirmed_structure_age_bars"] = confirmed["confirmed_bars_since_any_structure_break"].astype("float32")
 
     close = pd.to_numeric(df["close"], errors="coerce")
     atr = pd.to_numeric(df["atr_14"], errors="coerce").replace(0, np.nan)
 
-    high_level = pd.to_numeric(df["confirmed_last_swing_high"], errors="coerce")
-    low_level = pd.to_numeric(df["confirmed_last_swing_low"], errors="coerce")
+    high_level = pd.to_numeric(confirmed["confirmed_last_swing_high"], errors="coerce")
+    low_level = pd.to_numeric(confirmed["confirmed_last_swing_low"], errors="coerce")
 
-    df["confirmed_distance_to_last_swing_high"] = (high_level - close).astype("float32")
-    df["confirmed_distance_to_last_swing_low"] = (close - low_level).astype("float32")
-    df["confirmed_distance_to_last_swing_high_pct"] = ((high_level - close) / close.replace(0, np.nan)).astype("float32")
-    df["confirmed_distance_to_last_swing_low_pct"] = ((close - low_level) / close.replace(0, np.nan)).astype("float32")
-    df["confirmed_distance_to_last_swing_high_atr"] = ((high_level - close) / atr).astype("float32")
-    df["confirmed_distance_to_last_swing_low_atr"] = ((close - low_level) / atr).astype("float32")
+    confirmed["confirmed_distance_to_last_swing_high"] = (high_level - close).astype("float32")
+    confirmed["confirmed_distance_to_last_swing_low"] = (close - low_level).astype("float32")
+    confirmed["confirmed_distance_to_last_swing_high_pct"] = ((high_level - close) / close.replace(0, np.nan)).astype("float32")
+    confirmed["confirmed_distance_to_last_swing_low_pct"] = ((close - low_level) / close.replace(0, np.nan)).astype("float32")
+    confirmed["confirmed_distance_to_last_swing_high_atr"] = ((high_level - close) / atr).astype("float32")
+    confirmed["confirmed_distance_to_last_swing_low_atr"] = ((close - low_level) / atr).astype("float32")
 
-    df["confirmed_near_last_swing_high"] = (
-        df["confirmed_distance_to_last_swing_high_atr"].abs() <= 0.50
+    confirmed["confirmed_near_last_swing_high"] = (
+        confirmed["confirmed_distance_to_last_swing_high_atr"].abs() <= 0.50
     ).fillna(False).astype("int8")
 
-    df["confirmed_near_last_swing_low"] = (
-        df["confirmed_distance_to_last_swing_low_atr"].abs() <= 0.50
+    confirmed["confirmed_near_last_swing_low"] = (
+        confirmed["confirmed_distance_to_last_swing_low_atr"].abs() <= 0.50
     ).fillna(False).astype("int8")
 
-    score = pd.to_numeric(df["confirmed_structure_score_net"], errors="coerce")
-    df["confirmed_structure_momentum_3"] = ((score - score.shift(3)) / 3.0).astype("float32")
-    df["confirmed_structure_momentum_5"] = ((score - score.shift(5)) / 5.0).astype("float32")
-    df["confirmed_structure_momentum_10"] = ((score - score.shift(10)) / 10.0).astype("float32")
+    score = pd.to_numeric(confirmed["confirmed_structure_score_net"], errors="coerce")
+    confirmed["confirmed_structure_momentum_3"] = ((score - score.shift(3)) / 3.0).astype("float32")
+    confirmed["confirmed_structure_momentum_5"] = ((score - score.shift(5)) / 5.0).astype("float32")
+    confirmed["confirmed_structure_momentum_10"] = ((score - score.shift(10)) / 10.0).astype("float32")
 
-    confirmed_cols = [c for c in ALL_CONFIRMED_COLS if c in df.columns]
+    confirmed_cols = [c for c in ALL_CONFIRMED_COLS if c in confirmed.columns]
 
     for col in confirmed_cols:
-        if pd.api.types.is_numeric_dtype(df[col]):
-            df[col] = df[col].replace([np.inf, -np.inf], np.nan)
+        if pd.api.types.is_numeric_dtype(confirmed[col]):
+            confirmed[col] = confirmed[col].replace([np.inf, -np.inf], np.nan)
 
-    added_cols = sorted(set(df.columns) - before_cols)
+    added_cols = sorted(set(confirmed.columns) - before_cols)
+    df = pd.concat(
+        [df.drop(columns=[col for col in confirmed.columns if col in df.columns]), confirmed],
+        axis=1,
+    )
 
     inf_cells = 0
     numeric_confirmed = df[confirmed_cols].select_dtypes(include=[np.number])

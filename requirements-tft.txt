@@ -1,0 +1,7 @@
+torch>=2.0
+pytorch-forecasting>=1.4
+pytorch-lightning>=2.0
+optuna>=4.0
+pandas
+numpy
+pyarrow

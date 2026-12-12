@@ -1,0 +1,6 @@
+pyqlib
+torch>=2.0
+pandas
+numpy
+pyarrow
+pyyaml

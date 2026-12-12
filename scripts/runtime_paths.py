@@ -23,6 +23,20 @@ def discover_mt5_common() -> Path:
             f"missing directory: {path}"
         )
 
+    appdata = os.environ.get("APPDATA")
+
+    if appdata:
+        candidate = (
+            Path(appdata)
+            / "MetaQuotes"
+            / "Terminal"
+            / "Common"
+            / "Files"
+        )
+
+        if candidate.exists():
+            return candidate.resolve()
+
     users_root = Path("/mnt/c/Users")
 
     if users_root.exists():

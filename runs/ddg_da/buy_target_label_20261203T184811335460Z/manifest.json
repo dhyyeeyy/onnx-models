@@ -1,0 +1,108 @@
+{
+  "status": "PASS",
+  "method": "single-instrument M1 DDG-DA with temporal block weights and held-out MSE",
+  "instrument": "XAUUSD",
+  "base_timeframe": "M1",
+  "target": "buy_target_label",
+  "target_encoding": {
+    "-1": "stop barrier",
+    "0": "timeout",
+    "1": "profit barrier"
+  },
+  "dataset_rows": 2067916,
+  "usable_label_rows": 2063021,
+  "feature_count": 425,
+  "proxy_feature_count": 30,
+  "proxy_intercept": true,
+  "proxy_features": [
+    "stoch_d_3",
+    "ret_5",
+    "rsi_14",
+    "ema_50_slope",
+    "ema_20_slope",
+    "M5_ret_1",
+    "plus_di_14",
+    "bb_percent_b_20",
+    "stoch_k_14",
+    "mtf_swing_low_confluence_count",
+    "mtf_near_higher_tf_support",
+    "close_to_vwap20_pct",
+    "ret_10",
+    "macd_line",
+    "minus_di_14",
+    "close_to_ema20_pct",
+    "M15_confirmed_near_last_swing_low",
+    "momentum_10",
+    "M5_close_position_in_range",
+    "confirmed_distance_to_last_swing_high",
+    "trend_regime_bull",
+    "M5_stoch_overbought",
+    "close_above_ema_20",
+    "close_to_ema50_pct",
+    "confirmed_structure_momentum_10",
+    "M15_macd_hist_slope",
+    "confirmed_distance_to_last_swing_low_pct",
+    "confirmed_distance_to_last_swing_high_pct",
+    "close_to_vwap50_pct",
+    "M5_stoch_k_14"
+  ],
+  "qlib_version": "0.9.7",
+  "meta_train_task_count": 21,
+  "meta_tune_task_count": 3,
+  "meta_validation_task_count": 7,
+  "meta_validation": {
+    "ddgda_mean_mse": 0.9076795152255467,
+    "uniform_mean_mse": 0.9077112589563642,
+    "tasks": [
+      {
+        "task_id": 24,
+        "ddgda_mse": 0.8934745788574219,
+        "uniform_mse": 0.8934683799743652
+      },
+      {
+        "task_id": 25,
+        "ddgda_mse": 0.8993438482284546,
+        "uniform_mse": 0.8994579911231995
+      },
+      {
+        "task_id": 26,
+        "ddgda_mse": 0.9301397800445557,
+        "uniform_mse": 0.9302775859832764
+      },
+      {
+        "task_id": 27,
+        "ddgda_mse": 0.9002177715301514,
+        "uniform_mse": 0.9003012180328369
+      },
+      {
+        "task_id": 28,
+        "ddgda_mse": 0.9143013954162598,
+        "uniform_mse": 0.9142189621925354
+      },
+      {
+        "task_id": 29,
+        "ddgda_mse": 0.8951699733734131,
+        "uniform_mse": 0.895104169845581
+      },
+      {
+        "task_id": 30,
+        "ddgda_mse": 0.9211092591285706,
+        "uniform_mse": 0.9211505055427551
+      }
+    ]
+  },
+  "best_epoch": 1,
+  "final_meta_fit_task_count": 21,
+  "epochs": 20,
+  "weight_blocks": 16,
+  "causal_weight_context": "Each block is weighted from the previous block's feature/label summary; the configured label-horizon purge is excluded. The first block uses a zero-history context.",
+  "final_weight_rows": 2063021,
+  "final_weight_mean": 1.003493070602417,
+  "data_range_utc": [
+    "2019-01-02T00:00:00+00:00",
+    "2024-12-22T23:59:00+00:00"
+  ],
+  "sample_weights_path": "runs\\ddg_da\\buy_target_label_20261203T184811335460Z\\sample_weights.parquet",
+  "meta_model_path": "runs\\ddg_da\\buy_target_label_20261203T184811335460Z\\ddgda_meta_model.pt",
+  "note": "The DDG-DA proxy uses the top M1 train-window-correlated manifest features; the TFT should continue using the full manifest feature_names list. Weights are causal and must be normalized using only the downstream training partition before fitting a model."
+}

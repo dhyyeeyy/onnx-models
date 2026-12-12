@@ -92,6 +92,8 @@ MTF_CONTEXT_BASE_COLS = [
     "confirmed_bos_bear",
     "confirmed_choch_bull",
     "confirmed_choch_bear",
+    "confirmed_last_swing_high",
+    "confirmed_last_swing_low",
     "confirmed_structure_score_net",
     "confirmed_structure_trend_code",
     "confirmed_structure_age_bars",
@@ -172,8 +174,15 @@ def add_available_at_timestamp(htf: pd.DataFrame, tf: str) -> pd.DataFrame:
     return out
 
 
-def prefix_htf_columns(htf: pd.DataFrame, htf_name: str) -> pd.DataFrame:
-    keep_cols = get_existing_cols(htf, MTF_CONTEXT_BASE_COLS + ["available_at_timestamp"])
+def prefix_htf_columns(
+    htf: pd.DataFrame,
+    htf_name: str,
+    columns: list[str] | None = None,
+) -> pd.DataFrame:
+    selected = MTF_CONTEXT_BASE_COLS if columns is None else columns
+    keep_cols = get_existing_cols(
+        htf, list(dict.fromkeys(selected + ["timestamp", "available_at_timestamp"]))
+    )
     out = htf[keep_cols].copy()
 
     rename = {}
@@ -188,27 +197,49 @@ def prefix_htf_columns(htf: pd.DataFrame, htf_name: str) -> pd.DataFrame:
     return out.rename(columns=rename)
 
 
-def align_one_base(base_tf: str, context_tfs: list[str]) -> tuple[pd.DataFrame, dict[str, Any]]:
-    base = load_features(base_tf)
+def align_frames(
+    base: pd.DataFrame,
+    context_frames: dict[str, pd.DataFrame],
+    context_tfs: list[str],
+    columns_by_context: dict[str, list[str]] | None = None,
+    base_timeframe: str = "",
+) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
+    """Align in-memory context frames using only completed higher-timeframe bars."""
+    if "timestamp" not in base.columns:
+        raise ValueError("base: missing timestamp")
+    if len(set(context_tfs)) != len(context_tfs):
+        raise ValueError("context timeframes must be unique")
 
-    # Lower timeframe row timestamp is the decision-time anchor.
-    # We do not mutate base columns.
-    aligned = base.sort_values("timestamp").reset_index(drop=True)
+    aligned = base.copy()
+    aligned["timestamp"] = pd.to_datetime(aligned["timestamp"], utc=True, errors="coerce")
+    if aligned["timestamp"].isna().any():
+        raise ValueError("base: invalid timestamp")
+    aligned = aligned.sort_values("timestamp").reset_index(drop=True)
 
     base_rows = len(aligned)
-    base_cols_before = len(aligned.columns)
-
     context_summaries = []
 
     for htf_name in context_tfs:
-        htf = load_features(htf_name)
+        if htf_name not in TIMEFRAME_SECONDS:
+            raise ValueError(f"Unsupported context timeframe: {htf_name}")
+        if htf_name not in context_frames:
+            raise KeyError(f"Missing context frame: {htf_name}")
+        htf = context_frames[htf_name].copy()
+        if "timestamp" not in htf.columns:
+            raise ValueError(f"{htf_name}: missing timestamp")
+        htf["timestamp"] = pd.to_datetime(htf["timestamp"], utc=True, errors="coerce")
+        if htf["timestamp"].isna().any():
+            raise ValueError(f"{htf_name}: invalid timestamp")
+        htf = htf.sort_values("timestamp").drop_duplicates("timestamp", keep="last")
         htf = add_available_at_timestamp(htf, htf_name)
-        htf_prefixed = prefix_htf_columns(htf, htf_name).sort_values(f"{htf_name}_available_at_timestamp")
+        columns = columns_by_context.get(htf_name) if columns_by_context else None
+        htf_prefixed = prefix_htf_columns(htf, htf_name, columns).sort_values(
+            f"{htf_name}_available_at_timestamp"
+        )
 
         before_cols = len(aligned.columns)
-
         aligned = pd.merge_asof(
-            aligned.sort_values("timestamp"),
+            aligned,
             htf_prefixed,
             left_on="timestamp",
             right_on=f"{htf_name}_available_at_timestamp",
@@ -216,31 +247,36 @@ def align_one_base(base_tf: str, context_tfs: list[str]) -> tuple[pd.DataFrame, 
             allow_exact_matches=True,
         )
 
-        after_cols = len(aligned.columns)
-
         available_col = f"{htf_name}_available_at_timestamp"
         source_col = f"{htf_name}_source_timestamp"
-
         matched_rows = int(aligned[available_col].notna().sum())
-        match_ratio = float(matched_rows / base_rows) if base_rows else 0.0
-
-        # Leakage check: available_at must never be after the base timestamp.
         leakage_rows = int((aligned[available_col] > aligned["timestamp"]).fillna(False).sum())
-
-        # Also check source candle open is strictly before or equal its available timestamp.
         bad_source_rows = int((aligned[source_col] >= aligned["timestamp"]).fillna(False).sum())
+        if leakage_rows:
+            raise ValueError(f"{htf_name}: aligned context contains future-available rows")
 
         context_summaries.append({
-            "base_timeframe": base_tf,
+            "base_timeframe": base_timeframe,
             "context_timeframe": htf_name,
             "matched_rows": matched_rows,
-            "match_ratio": match_ratio,
-            "cols_added": int(after_cols - before_cols),
+            "match_ratio": float(matched_rows / base_rows) if base_rows else 0.0,
+            "cols_added": int(len(aligned.columns) - before_cols),
             "available_at_after_base_timestamp_rows": leakage_rows,
             "source_timestamp_not_before_base_rows": bad_source_rows,
             "first_available_at": str(aligned[available_col].dropna().min()) if matched_rows else None,
             "last_available_at": str(aligned[available_col].dropna().max()) if matched_rows else None,
         })
+
+    return aligned, context_summaries
+
+
+def align_one_base(base_tf: str, context_tfs: list[str]) -> tuple[pd.DataFrame, dict[str, Any]]:
+    base = load_features(base_tf)
+    contexts = {tf: load_features(tf) for tf in context_tfs}
+    base_cols_before = len(base.columns)
+    aligned, context_summaries = align_frames(
+        base, contexts, context_tfs, base_timeframe=base_tf
+    )
 
     out_path = mtf_output_path(base_tf)
     out_path.parent.mkdir(parents=True, exist_ok=True)
