@@ -81,6 +81,18 @@ single-symbol XAUUSD ZIP archives containing tick CSVs (`Symbol`, `Timestamp`,
 builder now reads these archives in chunks; `--ticks-root` defaults to
 `onnx-models\dataset`.
 
+To convert the CSV inside each ZIP archive into a Parquet file beside it, run
+this from `onnx-models`:
+
+    ..\.venv\Scripts\python.exe scripts\convert_tick_archives_to_parquet.py --dataset-root dataset --chunk-rows 500000
+
+The converter processes both `dataset\train` and `dataset\test`, preserving
+their separate folders and leaving the ZIP files unchanged. It refuses to
+overwrite an existing Parquet file; remove or rename only the specific output
+Parquet you intend to regenerate before rerunning. For training data
+preparation, continue to pass `--ticks-root dataset\train` to the dataset
+builder so it cannot read the 2025–2026 test files.
+
 `scripts/dataset_builder.py` and `scripts/feature_pipeline.py` use
 `selected_features.csv`, excluding features marked
 `correlated_duplicate` or `constant` in `feature_selection_report.csv`.
