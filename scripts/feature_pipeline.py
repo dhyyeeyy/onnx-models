@@ -496,6 +496,17 @@ class FeaturePipeline:
     @classmethod
     def from_state(cls, st: dict[str, Any]) -> "FeaturePipeline":
         p = cls(clip=st["clip"], warmup=st["warmup"])
-        p.columns, p.nan_indicator_cols = st["columns"], st["nan_indicator_cols"]
-        p.median, p.scale, p.report = st["median"], st["scale"], st["report"]
+        p.columns = list(st["columns"])
+        p.nan_indicator_cols = list(st["nan_indicator_cols"])
+        p.median = np.asarray(st["median"], dtype=np.float64)
+        p.scale = np.asarray(st["scale"], dtype=np.float64)
+        if (
+            p.median.shape != (len(p.columns),)
+            or p.scale.shape != (len(p.columns),)
+            or not np.isfinite(p.median).all()
+            or not np.isfinite(p.scale).all()
+            or (p.scale <= 0).any()
+        ):
+            raise ValueError("Saved feature pipeline state has invalid scaler values")
+        p.report = dict(st["report"])
         return p

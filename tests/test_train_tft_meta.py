@@ -137,6 +137,7 @@ class TFTMetaTrainingTests(unittest.TestCase):
     def test_validation_pnl_uses_bid_ask_fills_and_skips_overlapping_trades(self):
         from ..scripts.train_tft_meta import (
             _build_validation_trade_outcomes,
+            _load_validation_quotes,
             _validation_pnl_metrics,
         )
 
@@ -193,6 +194,38 @@ class TFTMetaTrainingTests(unittest.TestCase):
         )
         self.assertEqual(overlapping["trade_count"], 1)
         self.assertEqual(overlapping["overlapping_signals_skipped"], 1)
+
+    def test_quote_loader_finds_yearly_parquet_in_nested_test_folder(self):
+        from ..scripts.train_tft_meta import _load_validation_quotes
+
+        timestamps = pd.date_range(
+            "2025-01-01", periods=2, freq="min", tz="UTC",
+        )
+        frame = pd.DataFrame({
+            "time_idx": [1],
+            "global_time_idx": [0],
+            "sample_weight": [1.0],
+        })
+        with tempfile.TemporaryDirectory() as directory:
+            ticks_root = Path(directory)
+            nested = ticks_root / "year=2025"
+            nested.mkdir()
+            pd.DataFrame({
+                "timestamp": timestamps,
+                "bid_price": [99.99, 100.0],
+                "ask_price": [100.01, 100.02],
+            }).to_parquet(
+                nested / "Exness_XAUUSD_2025.parquet",
+                index=False,
+            )
+            quote_minutes = _load_validation_quotes(
+                ticks_root,
+                [frame],
+                timestamps,
+                encoder_length=1,
+                horizon_bars=1,
+            )
+        self.assertEqual(len(quote_minutes), 2)
 
     def test_trains_ddgda_and_reptile_tfts_on_synthetic_chronological_data(self):
         from ..scripts.train_tft_meta import _progress_log_steps, run_training
@@ -358,6 +391,30 @@ class TFTMetaTrainingTests(unittest.TestCase):
                 self.assertTrue(Path(checkpoint).is_file())
             run_manifest = Path(next(iter(result["artifacts"].values()))).parent / "manifest.json"
             self.assertTrue(run_manifest.is_file())
+            from ..scripts.evaluate_tft import _evaluate_checkpoint
+
+            test_manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+            test_manifest.update({
+                "requested_start": "2025-01-01T00:00:00+00:00",
+                "requested_end_exclusive": "2027-01-01T00:00:00+00:00",
+            })
+            evaluated = _evaluate_checkpoint(
+                Path(result["artifacts"]["random_uniform_seed7"]),
+                data_path,
+                test_manifest,
+                {
+                    "feature_names": result["input_features"],
+                    "class_frequency_baseline_probabilities":
+                        result["class_frequency_baseline_probabilities"],
+                },
+                target="buy_target_label",
+                ticks_root=ticks_root,
+                batch_rows=128,
+                batch_size=8,
+            )
+            self.assertGreater(evaluated["rows"], 0)
+            self.assertIn("cross_entropy", evaluated)
+            self.assertIn("gross_pnl_quote_units_per_oz", evaluated["trading_pnl"])
 
 
 if __name__ == "__main__":

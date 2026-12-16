@@ -593,9 +593,16 @@ def _load_validation_quotes(
             )
             path = ticks_root / f"Exness_XAUUSD_{cursor.year}.parquet"
             if not path.is_file():
-                raise FileNotFoundError(
-                    f"Train-period quote file required for validation P&L is missing: {path}"
-                )
+                matches = list(ticks_root.rglob(path.name))
+                if len(matches) != 1:
+                    if not matches:
+                        raise FileNotFoundError(
+                            f"Quote file required for P&L is missing: {path}"
+                        )
+                    raise ValueError(
+                        f"Multiple quote files match {path.name} under {ticks_root}"
+                    )
+                path = matches[0]
             table = pq.read_table(
                 path,
                 columns=["timestamp", "bid_price", "ask_price"],

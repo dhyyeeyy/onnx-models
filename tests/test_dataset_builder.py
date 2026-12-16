@@ -172,6 +172,21 @@ class DatasetBuilderTests(unittest.TestCase):
                 warmup=0,
                 feature_allowlist=["feature_a", "feature_b"],
             )
+            replayed, _, replayed_state, replayed_manifest = build_supervised_dataset(
+                bars_by_tf,
+                "M1",
+                ["M5", "M15", "H1"],
+                initial_train_bars=30,
+                test_bars=10,
+                horizon_bars=2,
+                warmup=0,
+                feature_allowlist=["feature_a", "feature_b"],
+                preprocessor_state={
+                    **state,
+                    "median": state["median"].tolist(),
+                    "scale": state["scale"].tolist(),
+                },
+            )
 
         self.assertEqual(len(tasks), 3)
         self.assertIn("feature_a", dataset.columns)
@@ -185,6 +200,9 @@ class DatasetBuilderTests(unittest.TestCase):
         self.assertEqual(manifest["feature_selection_audit"]["selected_candidates"], 2)
         self.assertEqual(manifest["feature_selection_audit"]["emitted_model_features"], 2)
         self.assertEqual(manifest["output_contract"]["model_inputs"], "exactly feature_names")
+        self.assertEqual(replayed_manifest["preprocessing_fit"], "loaded saved training preprocessor state")
+        np.testing.assert_array_equal(replayed[manifest["feature_names"]], dataset[manifest["feature_names"]])
+        np.testing.assert_array_equal(replayed_state["median"], state["median"])
         with tempfile.TemporaryDirectory() as output:
             write_dataset(output, dataset, tasks, state, manifest)
             saved = pd.read_parquet(Path(output) / "dataset.parquet")

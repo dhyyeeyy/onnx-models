@@ -358,6 +358,7 @@ def build_supervised_dataset(
     task_start: str | pd.Timestamp | None = None,
     task_end: str | pd.Timestamp | None = None,
     feature_allowlist: list[str] | None = None,
+    preprocessor_state: dict[str, Any] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any], dict[str, Any]]:
     """Build model features, triple-barrier targets, and purged DDG-DA tasks."""
     if base_timeframe != "M1":
@@ -396,11 +397,22 @@ def build_supervised_dataset(
     )
 
     first_train_stop = int(tasks.iloc[0]["train_stop_idx"])
-    pipeline = FeaturePipeline(warmup=warmup, allowlist=selected_features)
-    pipeline.fit_structure(frame, task_start_idx, first_train_stop)
-    if not pipeline.columns:
-        raise ValueError("No eligible feature columns survived training-only selection")
-    pipeline.fit_scaler(frame, task_start_idx, first_train_stop)
+    if preprocessor_state is None:
+        pipeline = FeaturePipeline(warmup=warmup, allowlist=selected_features)
+        pipeline.fit_structure(frame, task_start_idx, first_train_stop)
+        if not pipeline.columns:
+            raise ValueError("No eligible feature columns survived training-only selection")
+        pipeline.fit_scaler(frame, task_start_idx, first_train_stop)
+    else:
+        pipeline = FeaturePipeline.from_state(preprocessor_state)
+        unavailable = [
+            name for name in pipeline.columns
+            if name not in frame.columns and name not in {"hour_sin", "hour_cos", "dow_sin", "dow_cos"}
+        ]
+        if unavailable:
+            raise ValueError(
+                f"Saved preprocessing state requires missing feature columns: {unavailable[:20]}"
+            )
     x = pipeline.transform(frame)
 
     row_safe = pd.Series(False, index=frame.index)
@@ -493,7 +505,11 @@ def build_supervised_dataset(
             "task_period_start_idx": task_start_idx,
             "task_period_end_idx": task_end_idx,
         },
-        "preprocessing_fit": "first task's purged training rows only",
+        "preprocessing_fit": (
+            "loaded saved training preprocessor state"
+            if preprocessor_state is not None
+            else "first task's purged training rows only"
+        ),
         "usable_buy_labels": int(dataset["buy_label_mask"].sum()),
         "usable_sell_labels": int(dataset["sell_label_mask"].sum()),
     }
@@ -536,9 +552,21 @@ def main() -> None:
     parser.add_argument("--test-bars", required=True, type=int)
     parser.add_argument("--step-bars", type=int)
     parser.add_argument("--warmup-days", type=int, default=20)
+    parser.add_argument(
+        "--preprocessor-state",
+        type=Path,
+        help="Load a saved training preprocessor state instead of fitting a new one",
+    )
     args = parser.parse_args()
 
     horizon = 32
+    preprocessor_state = None
+    if args.preprocessor_state is not None:
+        if not args.preprocessor_state.is_file():
+            parser.error(f"--preprocessor-state file does not exist: {args.preprocessor_state}")
+        preprocessor_state = json.loads(
+            args.preprocessor_state.read_text(encoding="utf-8")
+        )
     start, end = _utc(args.start), _utc(args.end)
     m1 = load_tick_bars(
         args.ticks_root, start, end, horizon_bars=horizon, warmup_days=args.warmup_days
@@ -556,6 +584,7 @@ def main() -> None:
         horizon_bars=horizon,
         task_start=start,
         task_end=end,
+        preprocessor_state=preprocessor_state,
     )
     start_ts, end_ts = _utc(args.start), _utc(args.end)
     manifest["requested_start"] = start_ts.isoformat()

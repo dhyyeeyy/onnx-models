@@ -121,6 +121,15 @@ This overwrites existing `dataset.parquet`, `tasks.parquet`,
 `preprocessor_state.json`, and `manifest.json` files in `runs\dataset_train`.
 Choose a different `--output-dir` to keep an existing build.
 
+After the 2019–2024 dataset is built, prepare the test dataset with its saved
+preprocessor. The loader uses the 2024 data for feature warm-up and only labels
+rows from 2025–2026 as test examples:
+
+    ..\.venv\Scripts\python.exe scripts\dataset_builder.py --ticks-root dataset --output-dir runs\dataset_test --preprocessor-state runs\dataset_train\preprocessor_state.json --start 2025-01-01T00:00:00Z --end 2027-01-01T00:00:00Z --initial-train-bars 500000 --test-bars 50000 --step-bars 50000 --warmup-days 20
+
+The test dataset output directory is also overwritten if reused. The saved
+preprocessor state must come from the matching training dataset.
+
 The single-instrument M1 DDG-DA runner consumes the builder's prepared
 `dataset.parquet`, `tasks.parquet`, and adjacent `manifest.json`:
 
@@ -181,7 +190,7 @@ confusion matrix, and gross validation P&L. Checkpoints are selected by
 validation log loss, then scored once on the later held-out training tasks; those
 scores do not affect fitting or checkpoint selection. The P&L includes bid/ask
 spread but not commission or slippage, and does not select checkpoints. The
-2025 and 2026 test files remain untouched.
+training run does not read the 2025 and 2026 test files.
 
 The dataset builder stores raw signal-bar ATR in `label_atr_14` for exact
 validation replay; this column is not a model feature. Rebuild the prepared
@@ -209,6 +218,22 @@ Replace each `*_NEW_RUN` with the run directory created for that target.
 For a quick single-seed run, replace `--seeds 43 44 45` with `--seed 43`.
 The TFT output still requires a separate decision policy and net-of-costs
 backtest before drawing any profitability conclusions.
+
+After both test Parquet files and the TFT checkpoints are ready, evaluate each
+target on the full 2025–2026 period. Use the exact model run directory produced
+by training and the converted test quote files:
+
+    ..\.venv\Scripts\python.exe scripts\evaluate_tft.py --data runs\dataset_test\dataset.parquet --training-data runs\dataset_train\dataset.parquet --model-dir runs\tft_meta\buy_target_label_BUY_TFT_RUN --output-dir runs\tft_test --target buy_target_label --ticks-root dataset\test
+    ..\.venv\Scripts\python.exe scripts\evaluate_tft.py --data runs\dataset_test\dataset.parquet --training-data runs\dataset_train\dataset.parquet --model-dir runs\tft_meta\sell_target_label_SELL_TFT_RUN --output-dir runs\tft_test --target sell_target_label --ticks-root dataset\test
+
+Replace the model-run placeholders with the actual timestamped run directories.
+The evaluator checks that test features and preprocessing match training,
+streams the test Parquet in bounded batches, and reports unweighted
+cross-entropy, classification metrics, and gross quote-based P&L for every
+checkpoint in that run. P&L includes bid/ask spread but excludes commission
+and slippage. Results are saved under a new timestamped folder in
+`runs\tft_test`; these test scores must not be used to select checkpoints or
+tune thresholds.
 
 ## Installation
 
